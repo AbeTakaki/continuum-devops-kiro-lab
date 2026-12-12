@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+*.egg-info/
+src/*.egg-info/
+.venv/
+venv/
+
+# CDK / Node
+infra/node_modules/
+infra/dist/
+infra/cdk.out/
+cdk.context.json
+
+# 機密情報
+.env
+.env.*
+*.secret
+*.pem
+*.key
+
+# エディタ
+.idea/
+.vscode/settings.json
+*.swp
