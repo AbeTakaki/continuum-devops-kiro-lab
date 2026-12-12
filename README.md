@@ -300,6 +300,34 @@ curl -X POST https://<API_ID>.execute-api.ap-northeast-1.amazonaws.com/incidents
     pytest を実行 → 2 xfailed が 0 になり 15 passed に変わることで修正完了を確認
 ```
 
+### Kiro へ渡すプロンプト
+
+Continuum のスキャン結果が出たら、以下のプロンプトをそのまま Kiro にコピー＆ペーストしてください。
+
+```
+以下の AWS Continuum の検出結果を修正して PR を作成してください。
+
+[ここに Continuum の検出内容・修正案を貼り付け]
+```
+
+**プロンプト使用例（VULN-001 の場合）:**
+
+```
+以下の AWS Continuum の検出結果を修正して PR を作成してください。
+
+ファイル: src/handlers/incident_handler.py
+検出内容: _parse_payload() 関数で severity フィールドの値域チェックが行われていない。
+          負数・5 超の整数がそのまま受け入れられる（例: severity=-1, severity=99999）。
+修正案:   int() キャスト後に 1 〜 5 の範囲チェックを追加し、
+          範囲外の場合は ValueError を送出する。
+```
+
+> **作業スコープとルールは自動適用されます。**
+> Kiro は `.kiro/steering/scope.md` を常時参照しており、
+> `src/` と `tests/` のみ変更・`infra/` や `.github/workflows/` には触れない・
+> `main` への直接コミット禁止・自動マージ禁止などのルールがプロンプトなしで適用されます。
+> 利用者はプロンプトに検出内容を貼るだけで構いません。
+
 ### AWSコンソールでの確認箇所
 
 **AWS Continuum:**
