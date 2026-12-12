@@ -14,6 +14,7 @@
 | `docs/` | ドキュメント（README を除く） |
 
 ### 許可される操作
+
 - バグ修正・脆弱性修正の提案（PR 作成フロー経由）
 - テストコードの追加・修正
 - ロギング・エラーハンドリングの改善提案
@@ -33,9 +34,10 @@
 | `cdk.context.json` | デプロイ済み環境のコンテキスト情報 |
 
 ### 禁止される操作
+
 - `infra/` 配下のファイルへの直接編集・自動適用
 - GitHub Actions ワークフローへの `auto-merge` 設定の追加
-- 本番環境 (`main` ブランチ) への直接コミット
+- `main` ブランチへの直接コミット
 - AWS 認証情報・シークレットのコードへの埋め込み
 
 ---
@@ -44,25 +46,30 @@
 
 1. **調査フェーズ**: `src/` と `tests/` を読み取り専用で分析する
 2. **修正案の作成**: 別ブランチ（例: `fix/vuln-001-severity-validation`）で変更を提案する
-3. **PR 作成**: 変更内容・修正理由・テスト結果をまとめて Pull Request を作成する
-4. **レビュー待ち**: 人間によるレビューが承認されるまで自動マージしない
+3. **テスト実行**: `.venv` 経由で `pytest` を実行し、すべてのテストが通過することを確認する
+4. **PR 作成**: 変更内容・修正理由・テスト結果をまとめて Pull Request を作成する
+5. **レビュー待ち**: 人間によるレビューが承認されるまで自動マージしない
 
 ---
 
 ## 📌 検証対象コード
 
 以下の課題が `src/` 内に意図的に配置されている。
-AWS Continuum / DevOps Agent による検出と Kiro による修正 PR 生成の検証に使用する。
+AWS Continuum による検出と Kiro による修正 PR 生成の検証に使用する。
 
 | ID | ファイル | 内容 |
 |----|----------|------|
 | VULN-001 | `src/handlers/incident_handler.py` | `severity` フィールドの入力値域チェック漏れ |
 
-修正が完了した場合は `tests/test_incident_handler.py` の `xfail` マーカーを通常の失敗テストに書き換えること。
+修正が完了した場合は `tests/test_incident_handler.py` の `xfail` マーカーを通常テストに書き換えること。
 
 ---
 
-## Python 実行・テスト環境ルール
-- ローカルでの Python 実行・テスト・lint は必ず `uv run`（または `.venv\Scripts\` 配下の実行ファイル）経由で行うこと（例: `uv run pytest`）。
-- `WindowsApps\python.exe` / `WindowsApps\python3.exe` は使用しないこと。
-- AWS Lambda 側のランタイムバージョンとローカルの Python バージョンを揃えて開発・検証すること（変更が必要な場合は `infra/` を勝手に書き換えず人間に確認すること）。
+## 🐍 Python 実行・テスト環境ルール
+
+- ローカルでの Python 実行・テスト・lint は必ず `uv` / `.venv` 経由で行うこと
+  - Windows: `.venv\Scripts\python.exe -m pytest`
+  - macOS/Linux: `.venv/bin/python -m pytest`
+- `WindowsApps\python.exe` / `WindowsApps\python3.exe` は使用しないこと
+- AWS Lambda ランタイム（`python3.12`）とローカルの Python バージョンを揃えて開発・検証すること
+- Lambda ランタイムバージョンの変更が必要な場合は `infra/` を勝手に書き換えず人間に確認すること

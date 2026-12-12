@@ -1,14 +1,13 @@
 # continuum-devops-kiro-lab
 
-AWS Continuum・AWS DevOps Agent・Kiro の連携フローを**最小コスト**で体験するための教育用リポジトリ。
+AWS Continuum と Kiro の連携フローを**最小コスト**で体験するための教育用リポジトリ。
 
 **体験できる流れ:**
 
 ```
-コードの脆弱性検出（Continuum）
-  → インシデント調査（DevOps Agent）
-    → 修正 PR の自動作成（Kiro）
-      → 人間によるレビュー・マージ
+コードの脆弱性検出・修正案提示（Continuum）
+  → コード修正・テスト実行・PR 作成（Kiro）
+    → 人間によるレビュー・マージ
 ```
 
 > ⚠️ **自動マージ・本番への自動デプロイは含みません。**
@@ -20,7 +19,7 @@ AWS Continuum・AWS DevOps Agent・Kiro の連携フローを**最小コスト**
 
 ```
 continuum-devops-kiro-lab/
-├── src/                          # ✅ Kiro・DevOps Agent の修正対象
+├── src/                          # ✅ Kiro の修正対象
 │   └── handlers/
 │       └── incident_handler.py   # Lambda ハンドラ（VULN-001 を含む）
 ├── tests/                        # ✅ 修正対象
@@ -40,8 +39,8 @@ continuum-devops-kiro-lab/
 
 ### AI エージェントのスコープルール
 
-| パス | Kiro / DevOps Agent による変更 | 理由 |
-|------|-------------------------------|------|
+| パス | Kiro による変更 | 理由 |
+|------|----------------|------|
 | `src/` | ✅ 許可 | 検証・修正対象のアプリコード |
 | `tests/` | ✅ 許可 | テストの追加・修正 |
 | `infra/` | ❌ **禁止** | インフラ変更はチームレビュー必須 |
@@ -59,7 +58,7 @@ continuum-devops-kiro-lab/
 | **VULN-001** | `src/handlers/incident_handler.py` | `severity` フィールドの入力値域チェック漏れ |
 
 `severity=-1` や `severity=99999` のような範囲外の値が検証なしに通過します。
-Continuum がこのバグを検出し、DevOps Agent が調査し、Kiro が修正 PR を作成する
+Continuum がこのバグを検出して修正案を提示し、Kiro が修正 PR を作成する
 **一連のフローを動かすための教材**として意図的に残しています。
 
 修正が完了したら `tests/test_incident_handler.py` の `xfail` マーカーを通常テストに書き換えます。
@@ -102,7 +101,7 @@ cd continuum-devops-kiro-lab
 ### Python 仮想環境の作成
 
 Lambda ランタイム（`python3.12`）と揃えるため Python 3.12 を明示指定します。
-**WindowsApps\python.exe は使用しないこと。**
+**`WindowsApps\python.exe` は使用しないこと。** 必ず uv / `.venv` 経由で実行してください。
 
 ```bash
 # .venv を Python 3.12 で作成
@@ -220,6 +219,7 @@ npx cdk bootstrap aws://<AWSアカウントID>/ap-northeast-1
 ```
 
 **AWSコンソールでの確認方法:**
+
 1. CloudFormation コンソールを開く
 2. `CDKToolkit` スタックが `CREATE_COMPLETE` になっていれば成功
 
@@ -243,7 +243,7 @@ npx cdk deploy
 ✨  Deployment time: 28.5s
 
 Outputs:
-IncidentApiStack.ApiEndpoint     = https://xxxxxxxxxx.execute-api.ap-northeast-1.amazonaws.com/incidents
+IncidentApiStack.ApiEndpoint        = https://xxxxxxxxxx.execute-api.ap-northeast-1.amazonaws.com/incidents
 IncidentApiStack.LambdaFunctionName = IncidentApiStack-IncidentHandler...
 
 Stack ARN:
@@ -254,7 +254,7 @@ arn:aws:cloudformation:ap-northeast-1:123456789012:stack/IncidentApiStack/...
 
 | 確認場所 | 確認内容 |
 |---------|---------|
-| CloudFormation → スタック一覧 | `IncidentApiStack` が `UPDATE_COMPLETE` |
+| CloudFormation → スタック一覧 | `IncidentApiStack` が `CREATE_COMPLETE` |
 | Lambda → 関数一覧 | `IncidentApiStack-IncidentHandler...` が存在する |
 | API Gateway → API 一覧 | `incident-webhook-api` が存在する |
 
@@ -276,43 +276,40 @@ curl -X POST https://<API_ID>.execute-api.ap-northeast-1.amazonaws.com/incidents
 
 ---
 
-## ステップ 6: Continuum / DevOps Agent / Kiro の連携フロー
+## ステップ 6: Continuum と Kiro の連携フロー
 
 ### 全体像
 
 ```
 [1] AWS Continuum
-    src/ のコードをスキャン → VULN-001（severity 値域チェック漏れ）を検出
-         ↓ インシデント生成
-[2] AWS DevOps Agent
-    インシデントを受け取り、影響範囲・再現手順・修正方針をレポート
-         ↓ 修正指示
-[3] Kiro
+    src/ のコードをスキャン
+    → VULN-001（severity 値域チェック漏れ）を検出
+    → 修正案（値域チェックの追加）を提示
+         ↓ 修正指示を受け取る
+[2] Kiro
     fix/vuln-001-severity-validation ブランチを作成
-    src/handlers/incident_handler.py を修正
+    src/handlers/incident_handler.py に値域チェックを追加
     tests/test_incident_handler.py の xfail を通常テストに変更
+    pytest を実行してテスト通過を確認
     Pull Request を作成（自動マージはしない）
          ↓ PR 作成
-[4] 人間（レビュアー）
+[3] 人間（レビュアー）
     PR の差分・テスト結果を確認 → 承認 → マージ
          ↓ マージ後
-[5] CI（確認）
-    pytest を実行 → 2 xfailed が 0 xfailed / 15 passed に変わることで修正完了を確認
+[4] 確認
+    pytest を実行 → 2 xfailed が 0 になり 15 passed に変わることで修正完了を確認
 ```
 
-> **ステップ 1 〜 5 の番号は以降のコンソール確認箇所と対応しています。**
-
-### AWSコンソールでの各サービス確認箇所
+### AWSコンソールでの確認箇所
 
 **AWS Continuum:**
-- コンソール → Continuum → スキャン結果
-- 検出された所見に `VULN-001` 相当のエントリがあることを確認
 
-**AWS DevOps Agent:**
-- コンソール → DevOps Agent → インシデント一覧
-- 生成されたレポートの「推奨アクション」に値域チェック追加が含まれることを確認
+- コンソール → Continuum → スキャン結果
+- 検出された所見に VULN-001 相当のエントリ（`severity` の入力検証不備）があることを確認
+- 提示された修正案に「1〜5 の範囲チェックを追加する」旨が含まれることを確認
 
 **Kiro（PR 確認）:**
+
 - GitHub リポジトリ → Pull Requests
 - Kiro が作成したブランチ `fix/vuln-001-severity-validation` の差分を確認
 - 変更が `src/` と `tests/` のみに留まっていること（`infra/` は変更されていないこと）を確認
@@ -376,7 +373,7 @@ feat/<機能名>                        # 機能追加
 docs/<対象>                          # ドキュメントのみの変更
 ```
 
-### PR に含めるべき内容（Kiro への指示としても使用）
+### PR に含めるべき内容
 
 - **変更の概要**: 何を・なぜ修正したか
 - **修正前後のコード差分**
