@@ -35,8 +35,9 @@ export class IncidentApiStack extends cdk.Stack {
         LOG_LEVEL: "INFO",
         POWERTOOLS_SERVICE_NAME: "incident-handler",
       },
-      // コスト削減: Lambda の同時実行数を制限
-      reservedConcurrentExecutions: 5,
+      // 注意: reservedConcurrentExecutions は設定しない
+      // アカウントの UnreservedConcurrentExecution が最低 10 必要なため、
+      // 小さい値を設定するとデプロイが失敗する。検証用途では制限不要。
     });
 
     // ── API Gateway HTTP API ───────────────────────────────────────────────
